@@ -6,6 +6,13 @@ import PlotPanel from './PlotPanel'
 export default function ResultPanel({ result }: { result: Result }) {
   return <div className="result-stack" data-testid="result">
     <section className="panel"><h2>{result.headline}</h2><p>{result.summary}</p><MetricsStrip metrics={result.metrics} /></section>
+    <section className="panel">
+      <h2>成片章节表</h2>
+      {result.chapters.length ? <ol className="chapter-list">{result.chapters.map(chapter => <li key={chapter.label}>
+        <span>{chapter.label}</span><code>{Math.floor(chapter.at / 60)}:{String(Math.floor(chapter.at % 60)).padStart(2, '0')}</code>
+        {chapter.anchor && <StatusPill tone="good">静音锚</StatusPill>}
+      </li>)}</ol> : <div className="empty">当前方案没有可发布的章节。</div>}
+    </section>
     <section className="panel"><PlotPanel plot={result.plot} />
       <ul className="findings">{result.findings.map(finding => <li key={finding.id}>
         <div><h3>{finding.title}</h3><p>{finding.detail}</p></div><StatusPill tone={finding.tone}>{finding.value}</StatusPill>

@@ -2,20 +2,22 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { meta } from '../core/workspace'
 import { controls, scenarios } from '../domain/controls'
+import { normalizeCuts, removedDuration } from '../core/cuts'
 import { useWorkspace, workspace } from '../store'
-import { Button } from '../library'
+import { Button, StatusPill } from '../library'
 import FieldInput from '../components/FieldInput'
 import ResultPanel from '../components/ResultPanel'
 import ScenarioPicker from '../components/ScenarioPicker'
 import SectionHead from '../components/SectionHead'
 
 export default function Workbench() {
-  const { items, role, runs } = useWorkspace()
+  const { items, cuts, role, runs } = useWorkspace()
   const [scenarioIndex, setScenario] = useState(0)
   const [values, setValues] = useState({ ...scenarios[0].values })
   const [excluded, setExcluded] = useState<string[]>([])
   const [error, setError] = useState('')
   const run = runs[0]
+  const merged = normalizeCuts(cuts, Number(values.duration))
   function choose(index: number) {
     setScenario(index)
     setValues({ ...scenarios[index].values })
@@ -35,6 +37,12 @@ export default function Workbench() {
         <div className="form-grid compact">
           {controls.map(field => <FieldInput key={field.key} field={field} value={values[field.key] ?? ''}
             onValue={value => setValues({ ...values, [field.key]: value })} />)}
+        </div>
+        <div className="cut-banner">
+          <StatusPill tone={merged.length ? 'warn' : 'neutral'}>{merged.length ? `已启用 ${merged.length} 段删剪` : '无删剪'}</StatusPill>
+          <small>{merged.length ? `按原音轨录入，合计删去 ${removedDuration(merged, Number(values.duration))} 秒；章节按成片时间排列。` : '回到剪辑台录入口误删剪区间。'}
+            {merged.length === 0 && <Link className="app-link" to="/">前往{meta.modules[0]}</Link>}
+          </small>
         </div>
         <fieldset className="checklist"><legend>输入记录</legend>
           {items.map(item => <label key={item.id}><input type="checkbox" checked={!excluded.includes(item.id)} onChange={() => toggle(item.id)} />{item.name}</label>)}

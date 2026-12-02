@@ -23,6 +23,10 @@
 .findings { list-style: none; padding: 0; margin: 0; }
 .findings li { display: flex; justify-content: space-between; align-items: start; border-top: 1px solid var(--line); gap: 11px; padding: 10px 0; }
 .findings p { margin-bottom: 0; font-size: 13px; overflow-wrap: anywhere; }
+.chapter-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.chapter-list li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); }
+.chapter-list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.chapter-list code { font: 600 13px var(--code); color: var(--accent); }
 .scenarios { display: grid; gap: 7px; margin: 0 0 14px; }
 .scenario { display: grid; gap: 2px; text-align: left; padding: 9px 11px; border: 1px solid var(--line); color: var(--fg); background: var(--panel); }
 .scenario[aria-pressed=true] { background: var(--panel-strong); border-color: var(--accent); }

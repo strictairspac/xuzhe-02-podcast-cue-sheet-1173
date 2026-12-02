@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { exportHandoff } from '../core/exports'
 import { meta, rowTime } from '../core/workspace'
+import { normalizeCuts, removedDuration } from '../core/cuts'
 import { useWorkspace, workspace } from '../store'
 import { Button, StatusPill } from '../library'
 import ResultPanel from '../components/ResultPanel'
@@ -14,24 +15,33 @@ export default function Handoff() {
   const [error, setError] = useState('')
   const run = runs.find(row => row.id === selected) ?? runs[0]
   const signed = handoffs.find(handoff => handoff.runId === run?.id)
+  // 章节随删剪方案变化的待签稿失效；已签凭证按当时时间码冻结，不参与复核。
+  const stale = Boolean(run && !signed && workspace.revalidate(run))
   return <main>
     <SectionHead title={meta.modules[3]} hint="检查输入快照和演算结论，签发并导出交接凭证。" />
     {run ? <div className="work-grid">
       <div className="result-stack">
-        <section className="panel"><h2>演算历史</h2><div className="run-list">{runs.map(row => <button key={row.id}
-          className="run-choice" aria-pressed={run.id === row.id} onClick={() => { setSelected(row.id); setNote(''); setError('') }}>
-          <strong>{row.scenario}</strong><small>{rowTime(row.at)} · {row.inputs.length} 条输入</small>
-        </button>)}</div></section>
+        <section className="panel"><h2>演算历史</h2><div className="run-list">{runs.map(row => {
+          const rowSigned = handoffs.find(handoff => handoff.runId === row.id)
+          const rowStale = !rowSigned && workspace.revalidate(row)
+          return <button key={row.id}
+            className="run-choice" aria-pressed={run.id === row.id} onClick={() => { setSelected(row.id); setNote(''); setError('') }}>
+            <strong>{row.scenario}</strong>
+            <small>{rowTime(row.at)} · {row.inputs.length} 条输入 · 删剪 {removedDuration(normalizeCuts(row.cuts ?? []), Number(row.parameters.duration))} 秒</small>
+            <StatusPill tone={rowSigned ? 'good' : rowStale ? 'warn' : 'neutral'}>{rowSigned ? '已签发' : rowStale ? '已失效待重算' : '待签发'}</StatusPill>
+          </button>
+        })}</div></section>
         <section className="panel">
-          <div className="actions"><h2>交接凭证</h2><StatusPill tone={signed ? 'good' : 'neutral'}>{signed ? '已签发' : '待签发'}</StatusPill></div>
-          {signed ? <p className="signed-note">{signed.note}<br /><small>{rowTime(signed.at)}</small></p> :
-            <label className="field"><span>交接说明</span><textarea rows={3} disabled={role !== 'reviewer'} value={note} onChange={event => setNote(event.target.value)} /></label>}
+          <div className="actions"><h2>交接凭证</h2><StatusPill tone={signed ? 'good' : stale ? 'warn' : 'neutral'}>{signed ? '已签发' : stale ? '已失效' : '待签发'}</StatusPill></div>
+          {stale && <p className="feedback" role="alert">删剪规则更新后按原底稿复核，章节已有变化，这份待签稿失效；请用当前删剪方案重新演算后再签发。<br /><Link className="app-link" to="/workbench">前往{meta.modules[2]}重算</Link></p>}
+          {signed ? <p className="signed-note">{signed.note}<br /><small>{rowTime(signed.at)}（凭证按签发时的时间码导出）</small></p> :
+            <label className="field"><span>交接说明</span><textarea rows={3} disabled={role !== 'reviewer' || stale} value={note} onChange={event => setNote(event.target.value)} /></label>}
           <div className="actions action-row">
-            {!signed && <Button primary disabled={role !== 'reviewer'} onClick={() => setError(workspace.sign(run.id, note))}>{meta.handoff}</Button>}
+            {!signed && <Button primary disabled={role !== 'reviewer' || stale} onClick={() => setError(workspace.sign(run.id, note))}>{meta.handoff}</Button>}
             <Button onClick={() => exportHandoff(run, signed)} disabled={!signed || role === 'reader'}>导出凭证</Button>
           </div>
           {error && <p className="feedback" role="alert">{error}</p>}
-          {!signed && role !== 'reviewer' && <p>请切换到复核员签发。</p>}
+          {!signed && !stale && role !== 'reviewer' && <p>请切换到复核员签发。</p>}
         </section>
       </div>
       <ResultPanel result={run.result} />
